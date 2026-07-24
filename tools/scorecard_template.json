@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "mode": "concept",
+  "scale": {"min": 1, "max": 5},
+  "dimensions": [
+    {"id":"D1","name":"结构完整性","weight":12,"rubric":{"1":"核心板块缺失","3":"主要板块存在但内容不完整","5":"四维、横纵交汇、回到本质和 TL;DR 均有实质内容"},"evidence_required":["quote"]},
+    {"id":"D2","name":"核心比喻","weight":8,"rubric":{"1":"无比喻或与对象无关","3":"能帮助入门但映射不完整","5":"准确映射组件和关系，并持续服务后文"},"evidence_required":["quote"]},
+    {"id":"D3","name":"历史与演化","weight":7,"rubric":{"1":"缺失或流水账","3":"有时间线但转折原因不清","5":"关键节点、转折和设计动因清楚"},"evidence_required":["quote"]},
+    {"id":"D4","name":"结构与机制","weight":12,"rubric":{"1":"无法解释工作机制","3":"列出组件但关系不清","5":"清楚解释组件、数据流或控制流及协同逻辑"},"evidence_required":["quote"]},
+    {"id":"D5","name":"功能与场景","weight":7,"rubric":{"1":"无有效场景","3":"有场景但边界模糊","5":"至少三个真实场景并说明能力边界"},"evidence_required":["quote","scenario_count"]},
+    {"id":"D6","name":"本质与边界","weight":12,"rubric":{"1":"没有本质定义","3":"有定义但边界不充分","5":"一句话定义、核心原理和关键不等式边界完整"},"evidence_required":["quote"]},
+    {"id":"D7","name":"横纵交汇洞察","weight":8,"rubric":{"1":"只是重复前文","3":"有少量新判断","5":"有多个新判断且至少一个反直觉洞察"},"evidence_required":["quote","insight_count"]},
+    {"id":"D8","name":"事实可靠性","weight":20,"rubric":{"1":"大量事实无依据或明显错误","3":"大部分事实可追溯但有缺口","5":"关键事实均有来源且抽查未发现重大错误"},"evidence_required":["fact_check_evidence"]},
+    {"id":"D9","name":"推断合规性","weight":7,"rubric":{"1":"推断无依据或冒充事实","3":"部分推断有依据但引用不完整","5":"推断明确区分并能回溯到事实"},"evidence_required":["quote"]},
+    {"id":"D10","name":"新手可读性与视觉质量","weight":7,"rubric":{"1":"术语密集或页面不可读","3":"基本可读但有明显理解/布局障碍","5":"新手可跟随，首屏、架构图和层级清晰"},"evidence_required":["quote"]}
+  ],
+  "global_rules": {"pass_score":80,"review_score":70,"minimum_dimension":3,"fact_minimum":3,"required_static_verdict":"PASS"}
+}

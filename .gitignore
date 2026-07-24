@@ -28,3 +28,9 @@ reports/
 
 # Claude Code local config (skills, agents, etc.)
 .claude/
+
+# Local task notes
+task/
+
+# Benchmark run artifacts (keep templates and example manifests)
+benchmarks/runs/

@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "batch_id": "concept-baseline-example",
+  "mode": "concept",
+  "root_dir": "../..",
+  "search_count": 5,
+  "samples": [
+    {"id":"rag-v1","concept":"RAG","domain":"computing","report_path":"reports/RAG-v1.html","transcript_path":null}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "mode": "concept",
+  "static_verdict": "PASS",
+  "minimum_total": 80,
+  "minimum_dimension": 3,
+  "fact_minimum": 3,
+  "max_score_drop": 10
+}

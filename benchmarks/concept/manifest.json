@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "batch_id": "concept-baseline-01",
+  "mode": "concept",
+  "root_dir": "../..",
+  "search_count": 5,
+  "samples": [
+    {"id": "rag-v3", "concept": "RAG", "domain": "computing", "report_path": "reports/rag-v3.html", "transcript_path": null},
+    {"id": "transformer-v1", "concept": "Transformer", "domain": "computing", "report_path": "reports/transformer-v1.html", "transcript_path": null},
+    {"id": "tcp-v1", "concept": "TCP", "domain": "computing", "report_path": "reports/tcp-v1.html", "transcript_path": null},
+    {"id": "redis-v1", "concept": "Redis", "domain": "computing", "report_path": "reports/redis-v1.html", "transcript_path": null},
+    {"id": "kubernetes-v1", "concept": "Kubernetes", "domain": "computing", "report_path": "reports/kubernetes-v1.html", "transcript_path": null}
+  ]
+}
