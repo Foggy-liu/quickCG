@@ -33,7 +33,7 @@ def validate_score(data: dict[str, Any], template: dict[str, Any]) -> list[str]:
     return errors
 
 
-def aggregate(files: list[Path], template: dict[str, Any], baseline: dict[str, Any] | None) -> tuple[int, dict[str, Any]]:
+def aggregate(files: list[Path], template: dict[str, Any], baseline: dict[str, Any] | None, static_dir: Path | None = None) -> tuple[int, dict[str, Any]]:
     dimensions = {item["id"]: item for item in template["dimensions"]}
     samples = []
     for path in files:
@@ -45,14 +45,26 @@ def aggregate(files: list[Path], template: dict[str, Any], baseline: dict[str, A
         weighted = sum(scores[key] / 5 * dimensions[key]["weight"] for key in scores)
         minimum = min(scores.values())
         fact = scores["D8"]
-        static_verdict = data.get("static_result", {}).get("summary", {}).get("verdict", "PASS")
+        canonical_id = path.stem
+        if static_dir is not None:
+            injected = static_dir / f"{canonical_id}.json"
+            if injected.is_file():
+                try:
+                    static_obj = load(injected)
+                    if isinstance(static_obj, dict):
+                        data["static_result"] = static_obj
+                except (OSError, json.JSONDecodeError):
+                    pass
+        static_inner = data.get("static_result", {}) if isinstance(data.get("static_result"), dict) else {}
+        static_summary = static_inner.get("summary", {}) if isinstance(static_inner.get("summary"), dict) else {}
+        static_verdict = static_summary.get("verdict", static_inner.get("verdict", "PASS"))
         rules = template["global_rules"]
         verdict = "PASS"
         if static_verdict != rules["required_static_verdict"] or fact < rules["fact_minimum"] or minimum < rules["minimum_dimension"] or weighted < rules["review_score"]:
             verdict = "FAIL"
         elif weighted < rules["pass_score"] or data.get("major_errors"):
             verdict = "REVIEW"
-        samples.append({"sample_id": data.get("sample_id", path.stem), "total": round(weighted, 2), "minimum_dimension": minimum, "fact_score": fact, "verdict": verdict, "source": str(path)})
+        samples.append({"sample_id": canonical_id, "total": round(weighted, 2), "minimum_dimension": minimum, "fact_score": fact, "verdict": verdict, "source": str(path)})
     verdicts = [item["verdict"] for item in samples]
     summary = {"total": len(samples), "pass": verdicts.count("PASS"), "review": verdicts.count("REVIEW"), "fail": verdicts.count("FAIL"), "verdict": "FAIL" if "FAIL" in verdicts else "REVIEW" if "REVIEW" in verdicts else "PASS"}
     payload = {"schema_version":"1.0","generated_at":datetime.now(timezone.utc).isoformat(),"summary":summary,"samples":samples}
@@ -66,13 +78,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scores-dir", required=True, type=Path)
     parser.add_argument("--template", required=True, type=Path)
     parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--static-dir", type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
     try:
         template = load(args.template)
         baseline = load(args.baseline) if args.baseline else None
         files = sorted(args.scores_dir.glob("*.json"))
-        code, payload = aggregate(files, template, baseline)
+        code, payload = aggregate(files, template, baseline, args.static_dir)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps(payload, ensure_ascii=False, indent=2))
