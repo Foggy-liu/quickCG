@@ -4,12 +4,10 @@
   <meta charset="utf-8">
   <title>深度认知研究报告：{title}</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Source Han Sans CN", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: 15px;
       line-height: 1.9;
       color: #2c3e50;
@@ -172,7 +170,7 @@
     .dim-impact .dim-header { background: linear-gradient(135deg, #16a085, #1abc9c); }
     .dim-impact .dim-icon { background: rgba(255,255,255,0.2); }
 
-    /* 人物/公司模式 - 轨迹/体系/影响/本质 */
+    /* 实体/组织模式 - 轨迹/体系/影响/本质 */
     .dim-trajectory .dim-header { background: linear-gradient(135deg, #2c3e50, #34495e); }
     .dim-trajectory .dim-icon { background: rgba(255,255,255,0.2); }
 
@@ -204,6 +202,137 @@
 
     .dim-body li {
       margin-bottom: 8px;
+    }
+
+    /* 时间轴（可点击交互式） */
+    .timeline-interactive {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #e3eaf0;
+      border-radius: 10px;
+      padding: 36px 24px 20px 24px;
+      margin: 16px 0 24px 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    /* 节点横排容器 */
+    .tl-nodes {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 0 12px;
+    }
+
+    /* 单个节点：垂直布局（圆点 + 标题） */
+    .tl-node {
+      position: relative;
+      z-index: 2;
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      text-align: center;
+      user-select: none;
+    }
+
+    /* 横线：用绝对定位铺在所有节点之间，圆点压在它上面 */
+    .tl-bar {
+      position: absolute;
+      left: 36px;
+      right: 36px;
+      top: 18px;
+      height: 2px;
+      background: linear-gradient(90deg, #c9d8e3 0%, #c9d8e3 100%);
+      z-index: 1;
+    }
+
+    /* 圆点：默认蓝色 */
+    .tl-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #2e86c1;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 1px #2e86c1;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .tl-node:hover .tl-dot {
+      transform: scale(1.25);
+      box-shadow: 0 0 0 1px #2e86c1, 0 0 0 6px rgba(46,134,193,0.15);
+    }
+
+    /* 节点标题：圆点下方 */
+    .tl-title {
+      margin-top: 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #2c3e50;
+      line-height: 1.45;
+      max-width: 130px;
+      word-break: break-word;
+    }
+
+    /* 决策节点变体：圆点变橙色 */
+    .tl-node.is-decision .tl-dot {
+      background: #e67e22;
+      box-shadow: 0 0 0 1px #e67e22;
+    }
+
+    .tl-node.is-decision:hover .tl-dot {
+      box-shadow: 0 0 0 1px #e67e22, 0 0 0 6px rgba(230,126,34,0.18);
+    }
+
+    .tl-node.is-decision .tl-title {
+      color: #9c4221;
+      font-weight: 600;
+    }
+
+    /* 决策标签小徽章（标题下方或旁边） */
+    .tl-decision-tag {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 1px 6px;
+      background: #fdebd0;
+      color: #9c4221;
+      font-size: 10.5px;
+      font-weight: 600;
+      border-radius: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    /* 展开面板：默认隐藏 */
+    .tl-detail {
+      display: none;
+      margin-top: 18px;
+      padding: 14px 18px;
+      background: #f4f8fb;
+      border-left: 3px solid #2e86c1;
+      border-radius: 0 6px 6px 0;
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: #34495e;
+    }
+
+    .tl-detail.is-open { display: block; }
+
+    .tl-detail.is-decision {
+      border-left-color: #e67e22;
+      background: #fdf4e8;
+    }
+
+    .tl-detail p { margin: 0 0 6px 0; }
+    .tl-detail p:last-child { margin-bottom: 0; }
+
+    /* 时间轴响应式：窄屏时换行堆叠 */
+    @media (max-width: 720px) {
+      .tl-nodes { flex-wrap: wrap; gap: 14px; }
+      .tl-node { flex: 0 0 calc(50% - 7px); }
+      .tl-bar { display: none; }
     }
 
     /* 标签 */
@@ -269,7 +398,7 @@
       color: #ecf0f1;
       padding: 20px 24px;
       border-radius: 8px;
-      font-family: 'Consolas', 'Monaco', monospace;
+      font-family: "JetBrains Mono", "Consolas", "Monaco", "Cascadia Code", monospace;
       font-size: 13px;
       line-height: 1.7;
       overflow-x: auto;
@@ -444,7 +573,7 @@
     .quality-check li {
       padding: 6px 0;
       font-size: 13px;
-      font-family: 'Consolas', 'Monaco', monospace;
+      font-family: "JetBrains Mono", "Consolas", "Monaco", "Cascadia Code", monospace;
     }
 
     .check-pass::before {
@@ -563,6 +692,16 @@
   </div>
 
   <script>
+    // 时间轴点击展开/收起
+    function toggleTlDetail(id) {
+      const el = document.getElementById('tl-detail-' + id);
+      if (!el) return;
+      const wasOpen = el.classList.contains('is-open');
+      // 单选模式：关闭其他已展开的面板
+      document.querySelectorAll('.tl-detail.is-open').forEach(d => d.classList.remove('is-open'));
+      if (!wasOpen) el.classList.add('is-open');
+    }
+
     function selectAll() {
       document.querySelectorAll('.dim-cb').forEach(cb => cb.checked = true);
     }
