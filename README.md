@@ -67,10 +67,10 @@ quickCG/
 ├── DEVELOPER.md        # 开发者文档（迭代历史、设计原则）
 ├── LICENSE             # MIT 许可证
 ├── modes/              # 4 个模式文件
-│   ├── concept.md      # 默认模式（技术/概念）
-│   ├── event.md        # 事件/现象
-│   ├── person.md       # 人物/公司
-│   └── abstract.md     # 抽象概念引导
+│   ├── concept.md      # 默认模式（技术/科学/数学/商业/法律/医学等可结构化知识对象）
+│   ├── entity.md       # 实体/组织（人物/公司/项目/学派；规划中）
+│   ├── event.md        # 事件/现象（规划中）
+│   └── abstract.md     # 抽象概念引导（roadmap）
 ├── tools/
 │   └── quality_check.py  # 12 项静态质检工具（v2.5 新增）
 └── templates/

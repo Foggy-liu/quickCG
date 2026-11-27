@@ -1,6 +1,6 @@
 ---
 name: quick-cognition-v2
-description: 对具体知识点（技术/概念/方法/工具/算法/协议/框架/模型）建立深度认知地图。输入事物名称，输出 4 维（历史/结构/功能/本质）+ 横纵交汇 + 回到本质的 HTML 报告。本版本**只**适用于具体技术知识点——抽象概念、人物、事件、现象有各自专属模式。
+description: 对具体知识点（技术/概念/方法/工具/算法/协议/框架/模型以及更广的可结构化知识对象）建立深度认知地图。输入事物名称，输出 4 维（历史/结构/功能/本质）+ 横纵交汇 + 回到本质的 HTML 报告。本版本默认路由到概念/技术模式；抽象概念、实体、事件有各自专属模式。
 ---
 
 # Quick Cognition v2（模块化版）
@@ -25,9 +25,9 @@ quick-cognition v2 不是"一个 skill 处理所有事物"，而是"一个路由
 - 例子："苹果"（水果/公司）、"小米"（粮食/公司）
 - → **询问用户澄清**，根据澄清结果重判
 
-### 2. 它是人 / 公司 / 组织吗？
-- 例子：巴菲特、乔布斯、王阳明、华为、特斯拉、OpenAI
-- → **人物/公司模式**：加载 [`modes/person.md`](modes/person.md)
+### 2. 它是人物 / 公司 / 组织 / 项目 / 学派 / 社群吗？
+- 例子：巴菲特、乔布斯、王阳明、华为、特斯拉、OpenAI、Linux 社区、某个思想流派
+- → **实体/组织模式**：加载 [`modes/entity.md`](modes/entity.md)
 
 ### 3. 它是事件 / 现象吗？
 - 例子：2008 金融危机、双 11、内卷、996、鸡娃
@@ -46,11 +46,20 @@ quick-cognition v2 不是"一个 skill 处理所有事物"，而是"一个路由
 - → **抽象概念模式**（essay 模式）：加载 [`modes/abstract.md`](modes/abstract.md)
 - ⏳ **当前状态**：abstract.md 仍在迭代中（roadmap），目前对抽象概念的认知质量有限
 
-### 5. 它是具体技术 / 概念 / 方法 / 工具 / 算法 / 协议 / 框架 / 模型吗？
-- 例子：agent、RAG、Transformer、ReAct、MCP、ChromaDB、Function Calling、Self-Correction、LangChain、bge-large
+### 5. 它是可以作为稳定知识对象解释的技术 / 科学 / 数学 / 商业 / 法律 / 医学机制 / 软件项目 / 其他机制性对象吗？
+- 例子：
+  - 软件/计算机：agent、RAG、Transformer、Kubernetes、TCP、TLS、PostgreSQL
+  - 数学/统计：梯度下降、贝叶斯定理、信息熵
+  - 自然科学/工程：电磁感应、相变、进化论
+  - 医学/生物：免疫系统、CRISPR、胰岛素抵抗
+  - 商业/管理：商业模式、网络效应、OKR
+  - 法律/制度：版权、专利、GDPR
+  - 软件项目/产品：Redis、PyTorch、LangChain
 - → **概念/技术模式**：加载 [`modes/concept.md`](modes/concept.md) — **默认模式**（✅ **目前唯一完整可用的模式**）
+- 进入概念模式后，**先在 `modes/concept.md` 中选择领域适配（domain）**：`computing | mathematics | science | medical | business | law | general`。
+- ⚠️ **当前已验证领域**：软件/计算机。其他领域的兼容范围为适配规划，尚未在真实验证报告中确认。
 
-> ⚠️ **半成品说明**：本 skill 目前仅 concept 模式经过真实概念验证（RAG/Docker）。event/person/abstract 模式文件存在但规则未跟上 v2.4 双层卡机制，使用时可能产生质量不稳定。
+> ⚠️ **半成品说明**：本 skill 目前仅 concept 模式经过真实概念验证。event、entity、abstract 模式文件存在但规则未跟上 v2.4 双层卡机制，使用时可能产生质量不稳定。
 
 ---
 
@@ -395,7 +404,7 @@ quick-cognition-v2/
 ├── modes/
 │   ├── concept.md    ← 概念/技术模式（默认）
 │   ├── event.md      ← 事件/现象模式
-│   ├── person.md     ← 人物/公司模式
+│   ├── entity.md     ← 实体/组织模式（人物/公司/项目/学派）
 │   └── abstract.md   ← 抽象概念引导（轻量）
 ├── templates/
 │   └── report.html   ← 共享 HTML 模板
@@ -412,7 +421,7 @@ quick-cognition-v2/
 - 「认识一下这个东西」（指代一个具体技术）
 - 「快速认知 XX」
 
-**如果用户输入的 XX 触发了歧义/事件/抽象/人物**——按第一步的路由规则处理。
+**如果用户输入的 XX 触发了歧义/事件/抽象/实体**——按第一步的路由规则处理。
 
 ---
 
