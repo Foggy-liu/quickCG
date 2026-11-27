@@ -50,9 +50,19 @@ quick-cognition-v2/
 │   ├── event.md           ← 事件/现象模式（规划中）
 │   └── abstract.md        ← 抽象概念引导（roadmap）
 ├── tools/
-│   └── quality_check.py   ← 12 项静态质检工具（v2.5 新增，零依赖 Python 标准库）
+│   ├── quality_check.py         ← 12 项静态质检工具（v2.5 新增，零依赖 Python 标准库）
+│   ├── batch_quality_check.py   ← 批量静态质检（manifest 驱动）
+│   ├── fetch_sources.py         ← 抓取来源台账原文，作为事实核查证据（v2.5.3 新增）
+│   ├── prepare_llm_score.py     ← 生成 LLM 评分 prompt（provider 无关）
+│   ├── run_llm_score.py         ← 调用 Anthropic 兼容端点评分（零依赖）
+│   ├── aggregate_scores.py      ← 校验 + 加权 + 硬门槛
+│   ├── attach_scoring_meta.py   ← 汇总 provider/model/延迟到 summary
+│   ├── analyze_stability.py     ← 多次重复评分的稳定性分析（v2.5.3 新增）
+│   ├── threshold_sensitivity.py ← 门槛变更的 verdict 影响分析（v2.5.3 新增）
+│   └── probe_models.py          ← provider 模型可用性探针（v2.5.3 新增）
 ├── templates/
 │   └── report.html        ← 共享 HTML 模板（v2 增强版）
+├── benchmarks/             ← 评测集（manifest + 多次运行结果）
 └── reports/               ← 生成的报告
 ```
 
@@ -208,6 +218,7 @@ python tools/quality_check.py reports/<主题>.html --mode concept --search-coun
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
+| **v2.5.3** | 2026-11-27 | **LLM 评分链路修 bug + 加来源证据**：①**修复 prompt 污染**——`concept-baseline-01` 的 5 份 prompt 中有 4 份嵌入了 `static_result.verdict=ERROR`（生成时静态质检用错报告路径），评审员据此伪造 critical `major_errors`；`prepare_llm_score.py` 现在对 `verdict=ERROR` 的静态结果**直接拒绝生成 prompt**。②**新增 `tools/fetch_sources.py`**——抓取来源台账 URL 原文（跟随重定向 / RFC 取 `.txt` / 简易 PDF 文本层提取）注入评分 prompt，让 D8 从"无法核实就标 unverifiable"变成真实比对。③**新增 `tools/analyze_stability.py` / `tools/threshold_sensitivity.py` / `tools/probe_models.py`**。④**模型兼容性实测**：MiniMax-M3.1-Flash 与 M2.7 在评分任务上把全部 token 花在 thinking、**不产出正文**；M2.5 被 max_tokens 截断；**只有 MiniMax-M3 能 end_turn 完整返回 JSON**。**结论**：D8 偏低是"证据缺失"而非"门槛过严"，修证据不改门槛 |
 | **v2.5.2** | 2026-07-16 | **SKILL/concept 规则细化**（不变工具）：①正文 `[△ 推断]` 标签后不得使用 `A-#X / B-#X` 等预收集卡内部编号（agent-v1 横纵洞察曾误写"引用 A-1、A-2"，但台账只有 [1]-[5]，读者无法核对）；②增加 5 类 `[? 未知]` 触发场景（细化使用规范）；③禁用短语表扩展到 13+ 词；④强制"先建台账→再写正文"写作顺序。**遗留**：`quality_check.py` C10 仍只硬编码 6 词，规则/工具 drift 未解决 |
 | **v2.5.1** | 2026-07-15 | **AGI 类比章节重写**：之前的"AGI 是 Agent 范式"被指过度类比，重写为"Agent 是工程范式，不是 AGI 本身" |
 | **v2.5** | 2026-07-15 | **核心升级——工具化静态质检**（改进 7）：①新增 `tools/quality_check.py`，12 项确定性检查（C1-C12），DOM 扫描 + 调用参数，**不信任**报告内自填数字；②报告结构从 4 维升级到 **7 维**（核心比喻前置 + 4 维 + 横纵 + 回到本质）；③扩展维度（优缺点/常见误解/同类对比）从必选改为按需；④报告尾部标准顺序：内容 → 免责声明 → 来源 → 质检 → 导出 |
@@ -229,6 +240,9 @@ python tools/quality_check.py reports/<主题>.html --mode concept --search-coun
 
 - ✅ concept 模式验证：RAG（`reports/rag-v2.html`）、Agent（`reports/agent-v1.html`）
 - ✅ 工具化静态质检接入 SKILL.md 交付流程
+- ✅ LLM 主观评测闭环（v2.5.3）：来源原文抓取 → prompt 生成 → 真实评分 → 稳定性/门槛敏感性分析
+- ✅ 稳定性批次：5 主题 × 3 重复 = 15 次真实评分，verdict 5/5 一致，D8 抖动 0
+- ✅ D8 归因：确认"证据缺失"而非"门槛过严"——修 prompt 证据后整体 verdict FAIL → REVIEW
 
 ### 待办
 
@@ -237,5 +251,7 @@ python tools/quality_check.py reports/<主题>.html --mode concept --search-coun
 - ⏳ 跑一个抽象概念（如熵）验证 abstract 模式
 - ⏳ **修复规则/工具 drift**：`quality_check.py` C10 同步 `modes/concept.md` 扩展的禁用短语表（13+ → 6 当前硬编码）
 - ⏳ C13 检查候选：扫描正文 `[△ 推断]` 标签后是否含 `A-#X / B-#X` 等预收集卡内部编号（v2.5.2 prompt 规则的硬关卡化）
+- ⏳ **换评审模型**：M3.1-Flash / M2.7 在评分任务上把 token 全耗在 thinking 不出正文，需要**任务分解**（按维度拆成多次调用）才能作为评审模型
+- ⏳ **扩充评测集**：当前只有 5 个 computing 样本；数学/科学/医学/商业/法律 domain 的报告还没有对应样本
 
 **任何 mode 出现质量问题，反馈后再迭代。**

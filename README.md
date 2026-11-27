@@ -72,7 +72,14 @@ quickCG/
 │   ├── event.md        # 事件/现象（规划中）
 │   └── abstract.md     # 抽象概念引导（roadmap）
 ├── tools/
-│   └── quality_check.py  # 12 项静态质检工具（v2.5 新增）
+│   ├── quality_check.py         # 12 项静态质检工具（v2.5 新增）
+│   ├── fetch_sources.py         # 抓取来源原文作为事实核查证据（v2.5.3）
+│   ├── prepare_llm_score.py     # 生成 LLM 评分 prompt
+│   ├── run_llm_score.py         # 调用 Anthropic 兼容端点评分
+│   ├── aggregate_scores.py      # 校验 + 加权 + 硬门槛
+│   ├── analyze_stability.py     # 重复评分稳定性分析（v2.5.3）
+│   └── threshold_sensitivity.py # 门槛变更影响分析（v2.5.3）
+├── benchmarks/        # 评测集（manifest + 运行结果）
 └── templates/
     └── report.html     # HTML 报告模板
 ```
@@ -130,6 +137,70 @@ python tools/quality_check.py <报告.html> --mode concept --search-count <实�
 **退出码**：`0` PASS / `1` FAIL / `2` 工具异常。JSON 输出到 stdout，由调用方决定是否修复。
 
 详见 `DEVELOPER.md` v2.5 改进 7。
+
+## 🧪 质量评测（v2.5.3 新增）
+
+静态质检只回答"机械规则过没过"，不回答"内容好不好"。这套评测用**真实 LLM 评审**补上后半段。
+
+### 双轨评测
+
+| 轨道 | 工具 | 回答的问题 | 是否可复现 |
+|------|------|-----------|-----------|
+| 静态 | `tools/quality_check.py` | 来源台账闭合？引用编号对得上？AI 味词超标？ | ✅ 完全确定性 |
+| 主观 | `tools/run_llm_score.py` | 比喻是否贴切？结构是否讲清？事实是否经得起抽查？ | ⚠️ 有 ±5 分抖动 |
+
+主观轨的输入是**报告 + 来源台账原文抓取**（`tools/fetch_sources.py`）——不给原文，评审只能把无法回忆的事实一律标 `unverifiable`，D8 会被系统性压低。
+
+### 实测结果（5 主题 × 3 重复 = 15 次真实评分）
+
+**稳定性**（同 prompt、同模型、`temperature=0`、重复 3 次）：
+
+| 指标 | 结果 |
+|------|------|
+| verdict 一致率 | **5/5**（15 次评分无一例翻转） |
+| D8 事实可靠性 | **完全稳定**（3 次全部同分，抖动 0） |
+| 总分落在 ±5 分内 | **4/5**（最大抖动 6.4 分） |
+| 单维度最大抖动 | 1 分（集中在 D2/D3/D5/D9 等主观维度；D1/D7/D8 抖动为 0） |
+
+**修 bug 前后对比**（`concept-baseline-01` vs `concept-stability-01`）：
+
+| 样本 | baseline（无来源原文） | 修复后（有来源原文） | D8 |
+|------|---------------------|-------------------|-----|
+| rag-v3 | 96.0 PASS | 89.2 REVIEW | 4 → 3 |
+| transformer-v1 | 84.4 REVIEW | 94.6 **PASS** | 3 → 4 |
+| tcp-v1 | 76.6 FAIL | 85.4 REVIEW | 2 → 3 |
+| redis-v1 | 68.2 FAIL | 84.0 REVIEW | 2 → 3 |
+| kubernetes-v1 | 66.8 FAIL | 85.4 REVIEW | 2 → 3 |
+| **整体 verdict** | **FAIL** | **REVIEW** | |
+
+两个关键结论：
+
+1. **D8 偏低是"证据缺失"，不是"门槛过严"**。给评审原文后，5 个样本的 D8 全部上升，整体 verdict 从 FAIL 翻到 REVIEW。`threshold_sensitivity.py` 实测：把 `fact_minimum` 从 3 降到 2，**verdict 一个都不变**——因为 D8 ≤ 2 会同时拖垮 `minimum_dimension`，单降 fact_min 是无效操作。修证据比调门槛有效。
+2. **rag-v3 反而降了 6.8 分**——拿到 arXiv 原文后，评审发现报告存在过度声明。**这是评测变严的证据，不是评分变差的证据。**
+
+### provider 模型兼容性（实测）
+
+评分任务对模型有特殊要求——**必须能完整输出 JSON**：
+
+| 模型 | stop_reason | thinking token | 正文 | 可用 |
+|------|-------------|----------------|------|------|
+| **MiniMax-M3** | end_turn | 0 | 完整 JSON | ✅ |
+| MiniMax-M2.5 | max_tokens | 2745 | 被截断 | ⚠️ 需更大 max_tokens |
+| MiniMax-M2.7 | max_tokens | 4095 | 空 | ❌ |
+| MiniMax-M3.1-Flash | max_tokens | 4095 | 空 | ❌ |
+
+M3.1-Flash / M2.7 强制 adaptive thinking 且 `thinking.type=disabled` 被拒，把整个 token 预算耗在思考上、**不产出正文**。
+
+```bash
+# 复现完整评测
+python tools/fetch_sources.py --report reports/<主题>.html --out source_evidence/<主题>.json
+python tools/prepare_llm_score.py --report reports/<主题>.html --static-result static/<主题>.json \
+    --template tools/scorecard_template.json --source-evidence source_evidence/<主题>.json \
+    --out llm_tasks/<主题>.json --prompt-out llm_prompts/<主题>.md
+python tools/run_llm_score.py --batch <run_dir> --out-dir <run_dir>/llm_scores_rep1 --temperature 0 --max-tokens 8192
+python tools/analyze_stability.py --runs <rep1> <rep2> <rep3> --template tools/scorecard_template.json \
+    --static-dir <run_dir>/static --out stability.json
+```
 
 ## 📝 v2.4.3 起：AI 生成免责声明
 
