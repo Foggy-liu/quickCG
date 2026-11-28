@@ -232,7 +232,27 @@ python tools/analyze_stability.py --runs run/llm_scores_rep1 run/llm_scores_rep2
 
 评分需要环境变量 `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_MODEL`。
 
-批量跑静态质检用 `tools/batch_quality_check.py --manifest benchmarks/concept/manifest.json --out-dir run/static_batch`，它输出**一份**汇总的 `batch_report.json`；而 `aggregate_scores.py --static-dir` 需要的是**每个样本一份**的静态质检结果（`run/static/<样本 id>.json`），用 `quality_check.py` 逐个报告跑出来。
+### 评测集配置
+
+`benchmarks/concept/` 里放的是**配置**，不是数据：
+
+| 文件 | 作用 |
+|------|------|
+| `manifest.json` | 本仓库自测用的评测集定义：5 个样本、domain、报告路径、搜索次数 |
+| `manifest.example.json` | 单样本写法模板，复制它改成自己的报告路径 |
+| `baseline.example.json` | 基线门槛：总分下限 80、最低维度 3、D8 下限 3、最大允许掉分 10 |
+
+**注意**：`manifest.json` 里的 `report_path` 指向 `reports/`，而 `reports/` 是 gitignore 的（生成产物不入库）。所以新 clone 的仓库里**没有这些报告**，直接跑批量质检会得到 5/5 ERROR（`report file not found`）。要跑得先按上面的流程生成对应报告。
+
+上手用模板：
+
+```bash
+cp benchmarks/concept/manifest.example.json benchmarks/concept/my-manifest.json
+# 改 my-manifest.json 里的 report_path，指向你自己生成的报告
+python tools/batch_quality_check.py --manifest benchmarks/concept/my-manifest.json --out-dir run/static_batch
+```
+
+`batch_quality_check.py` 输出**一份**汇总的 `batch_report.json`；而 `aggregate_scores.py --static-dir` 需要的是**每个样本一份**的静态质检结果（`run/static/<样本 id>.json`），用 `quality_check.py` 逐个报告跑出来。
 
 ### 实测结果
 
@@ -304,7 +324,7 @@ quickCG/
 │   ├── probe_models.py         # provider 模型可用性探针
 │   └── scorecard_template.json # 评分卡 schema（维度 / 权重 / 门槛）
 ├── benchmarks/
-│   ├── concept/                # 评测集 manifest
+│   ├── concept/                # 评测集配置：manifest + 示例模板
 │   └── runs/                   # 运行结果（gitignore）
 ├── reports/                    # 生成的报告（gitignore）
 └── task/                       # 本地任务笔记（gitignore）
